@@ -310,6 +310,24 @@ class OrderList(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class WishlistItemBase(BaseModel):
+    product_id: int = Field(..., description="ID товара")
+
+class WishlistItemCreate(WishlistItemBase):
+    pass
+
+class WishlistItem(BaseModel):
+    id: int = Field(..., description="ID позиции товара")
+    product: Product = Field(..., description="Информация о товаре")
+
+    model_config = ConfigDict(from_attributes=True)
+
+class Wishlist(BaseModel):
+    user_id: int = Field(..., description="ID пользователя")
+    items: list[WishlistItem] = Field(default_factory=list, description="Содержимое корзины")
+    total_quantity: int = Field(..., ge=0, description="Общее количество товаров")
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 

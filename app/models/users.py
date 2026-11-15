@@ -37,4 +37,6 @@ class User(Base):
         cascade="all, delete-orphan"
     )
 
+    wishlist_items = relationship("WishlistItemModel", back_populates="user", cascade="all, delete-orphan")
+
     orders: Mapped[list["Order"]] = relationship("Order", back_populates="user", cascade="all, delete-orphan")
