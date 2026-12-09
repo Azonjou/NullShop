@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "axios": "^1",
+    "pinia": "^3.0.4",
     "vue": "^3",
     "vue-router": "^4"
   },

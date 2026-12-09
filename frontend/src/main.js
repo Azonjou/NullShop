@@ -7,6 +7,7 @@ import Account from './pages/Account.vue'
 import Basket from './pages/Basket.vue'
 import { session } from './api/client'
 import './style.css'
+import { pinia } from './stores/session'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -19,4 +20,4 @@ const router = createRouter({
   ],
   scrollBehavior: (_to, _from, saved) => saved || { top: 0 },
 })
-createApp(App).use(router).mount('#app')
+createApp(App).use(pinia).use(router).mount('#app')

@@ -1,23 +1,24 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { cart, orders } from '../api/shop'
+import { cart } from '../api/shop'
+import { useBasketStore } from '../stores/basket'
+import { storeToRefs } from 'pinia'
 import { money, useAction } from '../useAction'
 import Feedback from '../components/Feedback.vue'
-const basket = ref()
+const store = useBasketStore()
+const { basket } = storeToRefs(store)
 const order = ref()
 const { run, busy, error } = useAction()
-async function load() { basket.value = (await cart.get()).data }
+const load = store.load
+function clearBasket() {
+  if (window.confirm('Удалить все товары из корзины?')) change(cart.clear)
+}
 function change(action) {
-  return run(async () => {
-    await action()
-    basket.value = undefined
-    await load()
-  })
+  return run(() => store.change(action))
 }
 function checkout() {
   return run(async () => {
-    order.value = (await orders.checkout()).data
-    basket.value = undefined
+    order.value = await store.checkout()
   })
 }
 onMounted(() => run(load))
@@ -45,6 +46,7 @@ onMounted(() => run(load))
       <aside class="panel grid gap-4"><h2>Итого</h2><p>Товаров · {{ basket.total_quantity }}</p>
         <strong class="text-3xl">{{ money(basket.total_price) }}</strong>
         <button class="primary" :disabled="busy" @click="checkout">Оформить заказ</button>
+        <button class="secondary" :disabled="busy" @click="clearBasket">Очистить корзину</button>
       </aside>
     </section>
     <section v-else class="panel"><h2>Корзина пуста</h2><RouterLink class="primary mt-5" to="/">Перейти в каталог</RouterLink></section>

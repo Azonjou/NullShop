@@ -5,6 +5,12 @@ import { users } from '../api/shop'
 import { saveSession, session } from '../api/client'
 import { useAction } from '../useAction'
 import Feedback from '../components/Feedback.vue'
+import AccountTools from '../components/AccountTools.vue'
+import SellerProducts from '../components/SellerProducts.vue'
+import AdminCategories from '../components/AdminCategories.vue'
+import { useSessionStore } from '../stores/session'
+const auth = useSessionStore()
+const roles = { seller: 'Продавец', buyer: 'Покупатель', admin: 'Администратор' }
 const route = useRoute()
 const router = useRouter()
 const register = ref(false)
@@ -27,10 +33,12 @@ function submit() {
 }
 </script>
 <template>
-  <section class="panel mx-auto max-w-md">
+  <div class="mx-auto" :class="session ? 'max-w-2xl' : 'max-w-md'">
+  <section class="panel">
     <h1 class="account-title mb-6">{{ session ? 'Аккаунт' : register ? 'Регистрация' : 'Вход' }}</h1>
     <template v-if="session">
-      <p class="mb-6">Вы вошли в магазин.</p>
+      <p>{{ auth.profile?.email }} · {{ roles[auth.profile?.role] }}</p>
+      <AccountTools />
       <button class="secondary" @click="saveSession(null)">Выйти</button>
     </template>
     <form v-else @submit.prevent="submit">
@@ -44,4 +52,7 @@ function submit() {
     </form>
     <Feedback :busy="busy" :error="error" />
   </section>
+  <SellerProducts v-if="auth.profile?.role === 'seller'" />
+  <AdminCategories v-if="auth.profile?.role === 'admin'" />
+  </div>
 </template>

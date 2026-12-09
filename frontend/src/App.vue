@@ -2,6 +2,11 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { session } from './api/client'
+import { useBasketStore } from './stores/basket'
+const basketStore = useBasketStore()
+watch(() => session.value?.refresh_token, token => {
+  if (token) basketStore.load().catch(() => {})
+}, { immediate: true })
 const route = useRoute()
 const router = useRouter()
 const search = ref('')
@@ -25,7 +30,7 @@ watch(session, value => {
     </form>
     <nav aria-label="Основное меню">
       <RouterLink to="/account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{ session ? 'Аккаунт' : 'Войти' }}</RouterLink>
-      <RouterLink to="/cart"><svg viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>Корзина</RouterLink>
+      <RouterLink to="/cart"><svg viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>Корзина <b v-if="basketStore.basket?.total_quantity">{{ basketStore.basket.total_quantity }}</b></span></RouterLink>
     </nav>
   </div></header>
   <main class="shell py-8"><RouterView :key="route.path === '/' ? route.fullPath : route.path" /></main>
