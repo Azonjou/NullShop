@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { users } from '../api/shop'
@@ -28,7 +28,7 @@ function submit() {
 </script>
 <template>
   <section class="panel mx-auto max-w-md">
-    <h1 class="mb-6 text-4xl">{{ session ? 'Аккаунт' : register ? 'Регистрация' : 'Вход' }}</h1>
+    <h1 class="account-title mb-6">{{ session ? 'Аккаунт' : register ? 'Регистрация' : 'Вход' }}</h1>
     <template v-if="session">
       <p class="mb-6">Вы вошли в магазин.</p>
       <button class="secondary" @click="saveSession(null)">Выйти</button>
