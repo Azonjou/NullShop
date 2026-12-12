@@ -23,6 +23,10 @@ async def create_user(user: UserCreate, db: AsyncSession = Depends(get_async_db)
     Регистрирует нового пользователя с ролью 'buyer' or 'seller'
     """
     # Проверка уникальности id
+
+    if user.role == "admin":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only administrator may add admins")
+
     result = await db.scalars(
         select(UserModel).where(
             UserModel.email == user.email
@@ -105,7 +109,7 @@ async def access_token(body: RefreshTokenRequest, db: AsyncSession = Depends(get
 
     return {
         "access_token": new_access_token,
-        token_type: "bearer",
+        "token_type": "bearer",
     }
 
 @router.post("/refresh-token")
@@ -157,7 +161,7 @@ async def refresh_token(body: RefreshTokenRequest, db: AsyncSession = Depends(ge
 
     return {
         "refresh_token": new_refresh_token,
-        token_type: "bearer",
+        "token_type": "bearer",
     }
 
 @router.put("/change-password", response_model=UserSchema, status_code=status.HTTP_200_OK)

@@ -92,7 +92,7 @@ async def checkout_order(
         )
     return created_order
 
-@router.get("/", response_model=OrderSchema)
+@router.get("/", response_model=OrderList)
 async def list_orders(
         page: int = Query(1, ge=1),
         page_size: int = Query(10, ge=1, le=100),
@@ -103,7 +103,7 @@ async def list_orders(
     Возвращает заказы текущего пользователя с простой пагинацией
     """
     total = await db.scalar(
-        select(func.count(OrderModel.id).where(OrderModel.user_id == current_user.id))
+        select(func.count(OrderModel.id)).where(OrderModel.user_id == current_user.id)
     )
 
     result = await db.scalars(
@@ -111,7 +111,7 @@ async def list_orders(
         .options(selectinload(OrderModel.items).selectinload(OrderItemModel.product))
         .where(OrderModel.user_id == current_user.id)
         .order_by(OrderModel.created_at.desc())
-        .offset(page * page_size)
+        .offset((page-1) * page_size)
         .limit(page_size)
     )
     orders = result.all()

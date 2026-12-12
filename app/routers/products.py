@@ -115,20 +115,13 @@ async def get_all_products(
     if search is not None:
         search_value = search.strip()
         if search_value:
-            # Эта функция преобразует обычный поисковый запрос (похожий на запрос в поисковых системах, таких как Google) в объект типа tsquery, подходящий для PostgreSQL.
             ts_query = func.websearch_to_tsquery('english', search_value)
-            # В этом коде мы общаемся к полю ProductModel.tsv, которое хранит предварительно обработанный текст для быстрого поиска (токенизирован (разбит на слова),
-            # лемматизирован (приведен к базовой форме слов), нормализован (убраны стоп-слова, приведена к нижнему регистру),
-            # сохранены позиции слов для ранжирования).
             filters.append(ProductModel.tsv.op('@@')(ts_query))
-            # Ранг с "coverage density" (ts_rank_cd) устойчивее к длинным текстам
             rank_col = func.ts_rank_cd(ProductModel.tsv, ts_query).label('rank')
-            # total с учетом полнотекстового фильтра
             total_stmt = select(func.count()).select_from(ProductModel).where(*filters)
 
     total = await db.scalar(total_stmt) or 0
 
-    # Основной запрос (если есть поиск - добавим ранг в выборку и сортировку)
     if rank_col is not None:
         products_stmt = (
             select(ProductModel)
@@ -278,7 +271,7 @@ async def update_product(product_id: int,
     )
 
     if image:
-        remove_product_image(db_product)
+        remove_product_image(db_product.image_url)
         db_product.image_url = await save_product_image(image)
 
     await db.commit()

@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.reviews import Review
     from app.models.cart_items import CartItem
     from app.models.orders import OrderItem
+    from app.models.wishlist_items import WishlistItem
 
 
 class Product(Base):
@@ -58,6 +59,8 @@ class Product(Base):
         "Review",
         back_populates="product",
     )
+
+    wishlist_items: Mapped[list["WishlistItem"]] = relationship("WishlistItem", back_populates="product", cascade="all, delete-orphan")
 
     cart_items: Mapped[list["CartItem"]] = relationship("CartItem", back_populates="product", cascade="all, delete-orphan")
 

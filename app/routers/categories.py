@@ -47,6 +47,13 @@ async def create_category(category: CategoryCreate, db: AsyncSession = Depends(g
 async def update_category(category_id: int, category: CategoryCreate, db: AsyncSession = Depends(get_async_db), current_user: UserModel = Depends(get_current_admin)):
     """Обновляет категорию по её id"""
     # Проверка существования категории
+
+    if category.parent_id == category_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Category cannot be its own parent",
+        )
+
     stmt = select(CategoryModel).where(
         CategoryModel.id == category_id,
         CategoryModel.is_active == True
