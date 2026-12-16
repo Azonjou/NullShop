@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import func
 
+from app.auth import get_current_user
+
 from starlette.status import HTTP_400_BAD_REQUEST
 
 from app.auth import get_current_seller, get_current_buyer
@@ -95,6 +97,7 @@ async def create_review(review: ReviewCreate, current_user: UserModel = Depends(
         select(func.count(ReviewModel.id)).where(
             ReviewModel.is_active == True,
             ReviewModel.user_id == current_user.id,
+            ReviewModel.id == review.product_id,
         )
     )
 
@@ -109,7 +112,7 @@ async def create_review(review: ReviewCreate, current_user: UserModel = Depends(
     return db_review
 
 @router.delete("/{review_id}", response_model=dict, status_code=status.HTTP_200_OK)
-async def delete_review_id(review_id: int, current_user: UserModel = Depends(get_current_buyer), db: AsyncSession = Depends(get_async_db)):
+async def delete_review_id(review_id: int, current_user: UserModel = Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):
     """
     Удаление отзыва (логическое удаление is_active=False)
     :param review_id:

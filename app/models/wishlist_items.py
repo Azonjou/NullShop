@@ -25,5 +25,5 @@ class WishlistItem(Base):
     product: Mapped["Product"] = relationship("Product", back_populates="wishlist_items")
 
     __table_args__ = (
-        UniqueConstraint("user_id", "product_id", name="uq_user_product_wishlist")
+        UniqueConstraint("user_id", "product_id", name="uq_user_product_wishlist"),
     )

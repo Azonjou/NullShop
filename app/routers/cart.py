@@ -22,6 +22,7 @@ router = APIRouter(
 )
 
 async def _ensure_product_available(db: AsyncSession, product_id: int) -> None:
+    """Проверка что товар существует и активен"""
     result = await db.scalars(
         select(ProductModel).where(
             ProductModel.id == product_id,
@@ -36,6 +37,7 @@ async def _ensure_product_available(db: AsyncSession, product_id: int) -> None:
         )
 
 async def _get_cart_item(db: AsyncSession, user_id: int, product_id: int) -> CartItemModel | None:
+    """Получение товара из корзины"""
     result = await db.scalars(
         select(CartItemModel)
         .options(selectinload(CartItemModel.product))
@@ -114,7 +116,7 @@ async def update_cart_item(
             detail="Cart Item not found"
         )
 
-    cart_item.quantity += payload.quantity
+    cart_item.quantity = payload.quantity
     await db.commit()
     updated_item = await _get_cart_item(db, current_user.id, product_id)
     return updated_item
