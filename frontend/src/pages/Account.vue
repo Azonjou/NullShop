@@ -24,7 +24,7 @@ const { busy, error, run } = useAction()
 function submit() {
   return run(async () => {
     if (register.value) {
-      if (!repeat.value || repeat.value !== password.value) throw new Error('Пароли не совпадают.')
+      if (!repeat.value || repeat.value !== password.value) return
       await users.register(email.value, password.value, role.value)
       register.value = false
     }

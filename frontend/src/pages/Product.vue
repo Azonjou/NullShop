@@ -1,7 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { products, cart } from '../api/shop'
-import { session } from '../api/client'
+import { products } from '../api/shop'
+import { useRoute } from 'vue-router'
+import { remember } from '../history'
+import CompareButton from '../components/CompareButton.vue'
+const route = useRoute()
 import { useBasketStore } from '../stores/basket'
 import { money, useAction } from '../useAction'
 import Feedback from '../components/Feedback.vue'
@@ -11,22 +14,18 @@ const props = defineProps({ id: { type: Number, required: true } })
 const product = ref()
 const basketStore = useBasketStore()
 const quantityInCart = computed(() => basketStore.basket?.items.find(item => item.product.id === props.id)?.quantity || 0)
-const added = ref(false)
+
 const { busy, error, run } = useAction()
-function load() { return run(async () => { product.value = (await products.get(props.id)).data }) }
-function add() {
+function load() {
   return run(async () => {
-    added.value = false
-    await basketStore.change(async () => {
-      await cart.add(props.id)
-      added.value = true
-    })
+    product.value = (await products.get(props.id)).data
+    remember('recent', props.id)
   })
 }
 onMounted(load)
 </script>
 <template>
-  <RouterLink class="back" to="/">← Каталог</RouterLink>
+  <RouterLink class="back" :to="{ path: '/', query: route.query }">← Каталог</RouterLink>
   <Feedback :busy="busy" :error="error" />
   <button v-if="error && !product" class="secondary" @click="load">Повторить</button>
   <template v-if="product">
@@ -37,9 +36,9 @@ onMounted(load)
         <p>★ {{ product.rating.toLocaleString('ru-RU') }} · Остаток {{ product.stock }} шт.</p>
         <p v-if="product.description" class="whitespace-pre-line">{{ product.description }}</p>
         <strong class="text-3xl">{{ money(product.price) }}</strong>
-        <button v-if="session" class="primary" :disabled="busy || quantityInCart >= product.stock" @click="add">{{ !product.stock ? 'Распродано' : quantityInCart >= product.stock ? 'Весь остаток в корзине' : 'Добавить в корзину' }}</button>
-        <RouterLink v-else class="primary" :to="{ path: '/account', query: { product: id } }">Войти для покупки</RouterLink>
-        <p v-if="added" role="status">Товар добавлен. <RouterLink class="underline" to="/cart">Перейти в корзину</RouterLink></p>
+        <CompareButton :product="product" />
+        <button class="primary" :disabled="busy || basketStore.busy || !!basketStore.error || quantityInCart >= product.stock" @click="basketStore.change(product, quantityInCart + 1, true)">{{ !product.stock ? 'Распродано' : quantityInCart >= product.stock ? 'Весь остаток в корзине' : 'Добавить в корзину' }}</button>
+        <RouterLink v-if="basketStore.error" to="/cart" class="back">Обновить корзину</RouterLink>
       </div>
     </article>
     <ReviewList :id="id" @changed="load" />

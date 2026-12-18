@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { categories, products } from '../api/shop'
@@ -6,6 +6,13 @@ import { money, useAction } from '../useAction'
 import Feedback from '../components/Feedback.vue'
 import Photo from '../components/Photo.vue'
 
+import CompareButton from '../components/CompareButton.vue'
+import { read } from '../history'
+const recent = ref([])
+onMounted(async () => {
+  const results = await Promise.allSettled(read('recent').slice(0, 5).map(id => products.get(id)))
+  recent.value = results.filter(r => r.status === 'fulfilled').map(r => r.value.data)
+})
 const route = useRoute()
 const router = useRouter()
 const { busy, error, run } = useAction()
@@ -62,19 +69,34 @@ onMounted(load)
     </div>
   </aside>
   <div class="min-w-0">
-  <Feedback :busy="busy" :error="error" />
+  <template v-if="busy">
+    <p role="status" class="sr-only">Загрузка товаров…</p>
+    <div class="product-grid" aria-hidden="true">
+      <div class="product-card grid gap-3 motion-safe:animate-pulse" v-for="n in 12" :key="n">
+        <div class="aspect-[4/3] rounded-xl bg-slate-100"></div>
+        <div class="h-6 w-2/3 rounded bg-slate-200"></div>
+        <div class="h-20 rounded bg-slate-100"></div>
+        <div class="h-11 rounded-xl bg-slate-100"></div>
+      </div>
+    </div>
+  </template>
+  <Feedback :busy="false" :error="error" />
   <button v-if="error" class="secondary" @click="load">Повторить</button>
   <section v-if="result && !busy && !error">
     <p v-if="!result.items.length" class="panel">Товаров по этому запросу пока нет. <RouterLink class="back" to="/">Весь каталог</RouterLink></p>
     <div class="product-grid">
-      <RouterLink v-for="product in result.items" :key="product.id" :to="'/product/' + product.id" class="product-card">
+      <article v-for="product in result.items" :key="product.id" class="product-card flex flex-col gap-2">
+        <RouterLink class="grow" :to="{ path: '/product/' + product.id, query: route.query }">
         <Photo :product="product" />
         <div class="card-info"><strong>{{ money(product.price) }}</strong>
           <small>{{ categoryList.find(c => c.id === product.category_id)?.name }}</small>
           <h2>{{ product.name }}</h2>
-          <span class="availability" :class="{ available: product.stock > 0 }">{{ product.stock ? 'В наличии' : 'Распродано' }}</span>
+          <span class="text-sm">{{ product.rating ? '★ ' + product.rating.toLocaleString('ru-RU') : 'Нет оценок' }}</span>
+          <span class="availability" :class="{ available: product.stock > 0 }">{{ product.stock ? product.stock < 5 ? 'Осталось ' + product.stock + ' шт.' : 'В наличии' : 'Распродано' }}</span>
         </div>
-      </RouterLink>
+        </RouterLink>
+        <CompareButton :product="product" />
+      </article>
     </div>
     <div v-if="result.total > result.page_size" class="mt-6 flex items-center justify-center gap-4">
       <button class="secondary" :disabled="page <= 1" @click="update({ page: page - 1 })">Назад</button>
@@ -84,4 +106,12 @@ onMounted(load)
   </section>
   </div>
   </div>
+  <section v-if="recent.length" class="panel mt-6">
+    <h2>Недавно просмотренные</h2>
+    <div class="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <RouterLink v-for="item in recent" :key="item.id" class="back break-words" :to="{ path: '/product/' + item.id, query: route.query }">
+        <Photo :product="item" />{{ item.name }} · {{ money(item.price) }}
+      </RouterLink>
+    </div>
+  </section>
 </template>

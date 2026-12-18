@@ -51,8 +51,8 @@ onMounted(() => load())
       <fieldset>
         <legend class="text-sm font-semibold">Ваша оценка</legend>
         <div class="flex w-fit" @mouseleave="hover = 0">
-          <label v-for="n in 5" :key="n" class="cursor-pointer" @mouseenter="hover = n">
-            <input v-model="grade" class="sr-only peer" type="radio" name="grade" :value="n" :aria-label="n + ' из 5'" @change="hover = 0">
+          <label v-for="n in 5" :key="n" class="cursor-pointer relative" @mouseenter="hover = n">
+            <input v-model="grade" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer peer" type="radio" name="grade" :value="n" :aria-label="n + ' из 5'" @change="hover = 0">
             <span aria-hidden="true" class="text-4xl px-1 peer-focus-visible:outline" :class="n <= (hover || grade) ? 'text-amber-500' : 'text-slate-300'">★</span>
           </label>
         </div>

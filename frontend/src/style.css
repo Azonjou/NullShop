@@ -19,7 +19,7 @@ h2 { font-size: 1.35rem; font-weight: 680; line-height: 1.25; }
 .panel, .filters, .product-card { background: white; border-radius: 18px; border: 1px solid #e1e7f0; }
 .panel { @apply p-5 sm:p-7; }
 label { @apply grid gap-2 text-sm font-semibold; }
-input, select, textarea { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal; }
+input:not([type=radio]), select, textarea { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal; }
 .primary, .secondary { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors; }
 .primary { background: var(--blue); color: white; }
 .primary:hover { background: #004bd4; }
@@ -67,3 +67,27 @@ button:disabled, fieldset:disabled button { cursor: default; opacity: .6; }
 .account-tabs { display:flex; flex-wrap:wrap; gap:4px; background:#edf3fc; padding:4px; border-radius:14px; }
 .account-tabs button { flex:auto; padding:10px 4px; border-radius:10px; font-size:clamp(.75rem,3vw,.92rem); font-weight:600; cursor:pointer; }
 .account-tabs [aria-pressed=true] { background:white; color:#124ec2; box-shadow:0 2px 6px #183a701a; }
+
+.searchbar { position:relative }
+.search-history { position:absolute; top:calc(100% + 6px); left:0; right:0; padding:8px; z-index:20; box-shadow:0 12px 30px #1528511a }
+.search-history button { color:#124ec2; padding:10px; border-radius:8px }
+.search-history button:hover, .order-row:hover { background:#ebf2ff }
+.order-row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border:1px solid #e1e7f0; border-radius:12px; padding:14px; cursor:pointer }
+.comparison { text-align:left; width:100%; table-layout:fixed; min-width:max-content }
+.comparison th, .comparison td { padding:12px; border-bottom:1px solid #e1e7f0; width:210px; overflow-wrap:anywhere; vertical-align:top }
+.comparison th:first-child { width:120px; position:sticky; left:0; background:white }
+.comparison a { display:block; width:180px }
+.to-top { position:sticky; bottom:0; text-align:right; pointer-events:none; height:0 }
+.to-top button { transform:translateY(-100%); pointer-events:auto; box-shadow:0 2px 10px #16284c24 }
+@media(max-width: 1540px) {
+  body:has(.to-top) main { padding-bottom:80px }
+  .to-top button { border-radius:12px 0 0 0; padding:8px }
+}
+@media(max-width: 800px) {
+  .toolbar { flex-wrap:wrap }
+  .toolbar nav { margin-left:auto; gap:.7rem }
+  .searchbar { order:1; flex-basis:100% }
+  .toolbar .catalog-link { display:none }
+  .toolbar nav a { font-size:.7rem }
+  .product-card .secondary { padding-inline:4px; font-size:.8rem }
+}

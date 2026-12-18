@@ -52,5 +52,5 @@ api.interceptors.response.use(response => response, async error => {
   const message = Array.isArray(detail)
     ? detail.map(issue => issue.loc.slice(1).join('.') + ' — ' + issue.msg).join('\n')
     : typeof detail === 'string' ? translations[detail] || detail : undefined
-  throw new Error(message || (error.response ? 'Сервер вернул ошибку ' + error.response.status : 'Не удалось связаться с магазином. Проверьте подключение.'))
+  throw Object.assign(new Error(message || (error.response ? 'Сервер вернул ошибку ' + error.response.status : 'Не удалось связаться с магазином. Проверьте подключение.')), { status: error.response?.status })
 })
