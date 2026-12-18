@@ -1,4 +1,7 @@
 <script setup>
+import ConfirmModal from './ConfirmModal.vue'
+const modal = ref()
+const target = ref('')
 import { onMounted, ref } from 'vue'
 import { products, reviews } from '../api/shop'
 import { useSessionStore } from '../stores/session'
@@ -8,6 +11,9 @@ const props = defineProps({ id: { type: Number, required: true } })
 const result = ref()
 const auth = useSessionStore()
 const emit = defineEmits(['changed'])
+import { useNotices } from '../stores/notices'
+const notices = useNotices()
+const hover = ref(0)
 const grade = ref(5)
 const comment = ref('')
 const notice = ref('')
@@ -23,13 +29,12 @@ function publish() {
     notice.value = ''
     await reviews.create({ product_id: props.id, grade: grade.value, comment: comment.value.trim() || null })
     comment.value = ''
-    notice.value = 'Отзыв опубликован.'
+    notices.show('Отзыв опубликован.')
     emit('changed')
     await fetchPage(Math.ceil(((result.value?.total || 0) + 1) / 10))
   })
 }
 function remove(id) {
-  if (!window.confirm('Удалить ваш отзыв?')) return
   return run(async () => {
     await reviews.remove(id)
     notice.value = 'Отзыв удалён.'
@@ -43,8 +48,16 @@ onMounted(() => load())
   <section class="panel mt-6">
     <h2>Отзывы <small v-if="result">({{ result.total }})</small></h2>
     <form v-if="auth.profile?.role === 'buyer' && !result?.items.some(r => r.user_id === auth.profile.id)" class="mt-4 grid max-w-lg gap-3" @submit.prevent="publish">
-      <label>Ваша оценка<select v-model.number="grade"><option v-for="n in 5" :key="n" :value="n">{{ n }}</option></select></label>
-      <label>Комментарий<textarea v-model="comment" maxlength="500" rows="3"></textarea></label>
+      <fieldset>
+        <legend class="text-sm font-semibold">Ваша оценка</legend>
+        <div class="flex w-fit" @mouseleave="hover = 0">
+          <label v-for="n in 5" :key="n" class="cursor-pointer" @mouseenter="hover = n">
+            <input v-model="grade" class="sr-only peer" type="radio" name="grade" :value="n" :aria-label="n + ' из 5'" @change="hover = 0">
+            <span aria-hidden="true" class="text-4xl px-1 peer-focus-visible:outline" :class="n <= (hover || grade) ? 'text-amber-500' : 'text-slate-300'">★</span>
+          </label>
+        </div>
+      </fieldset>
+      <label>Комментарий<textarea v-model="comment" maxlength="500" rows="3"></textarea><span class="text-right font-normal text-slate-500">{{ comment.length }}/500</span></label>
       <button class="primary" :disabled="busy">Опубликовать отзыв</button>
     </form>
     <p v-if="notice" role="status" class="mt-3">{{ notice }}</p>
@@ -55,11 +68,12 @@ onMounted(() => load())
       <strong>★ {{ review.grade }} / 5</strong>
       <time class="ml-3 text-sm text-stone-600">{{ new Date(review.comment_date).toLocaleDateString('ru-RU') }}</time>
       <p class="mt-2 whitespace-pre-line">{{ review.comment }}</p>
-      <button v-if="auth.profile?.role === 'buyer' && auth.profile.id === review.user_id" class="secondary mt-2" :disabled="busy" @click="remove(review.id)">Удалить отзыв</button>
+      <button v-if="auth.profile?.role === 'buyer' && auth.profile.id === review.user_id" class="secondary mt-2" :disabled="busy" @click="target = 'Ваш отзыв № ' + review.id; modal.open(review.id)">Удалить отзыв</button>
     </article>
     <div v-if="result && result.total > result.page_size" class="mt-4 flex gap-2">
       <button class="secondary" :disabled="busy || result.page === 1" @click="load(result.page - 1)">Назад</button>
       <button class="secondary" :disabled="busy || result.page * result.page_size >= result.total" @click="load(result.page + 1)">Далее</button>
     </div>
+    <ConfirmModal ref="modal" title="Удалить отзыв?" :description="target" @confirm="remove" />
   </section>
 </template>

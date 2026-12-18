@@ -1,5 +1,8 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import ConfirmModal from './ConfirmModal.vue'
+const modal = ref()
+const target = ref('')
+import { onMounted, ref, watch } from 'vue'
 import { categories, products } from '../api/shop'
 import { useSessionStore } from '../stores/session'
 import { money, useAction } from '../useAction'
@@ -12,7 +15,30 @@ const result = ref()
 const editing = ref(null)
 const image = ref(null)
 const notice = ref('')
+const preview = ref('')
+const imageError = ref('')
+watch(image, (file, _, cleanup) => {
+  preview.value = file ? URL.createObjectURL(file) : ''
+  const url = preview.value
+  if (url) cleanup(() => URL.revokeObjectURL(url))
+})
+function choose(input) {
+  const file = input.files[0]
+  image.value = null
+  imageError.value = ''
+  if (!file) return
+  if (file.size > 2 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    input.value = ''
+    imageError.value = 'Выберите JPEG, PNG или WebP до 2 МБ.'
+  } else image.value = file
+}
+function reset() {
+  image.value = null
+  imageError.value = ''
+  editing.value = null
+}
 function edit(item = {}) {
+  reset()
   editing.value = { id: item.id, name: item.name || '', description: item.description || '',
     price: item.price ?? '', stock: item.stock ?? 0, category_id: item.category_id ?? '' }
   image.value = null
@@ -30,16 +56,15 @@ function save() {
     if (image.value?.size > 2 * 1024 * 1024) throw new Error('Выберите изображение размером до 2 МБ.')
     if (id) await products.update(id, body)
     else await products.create(body, image.value)
-    editing.value = null
+    reset()
     notice.value = 'Товар сохранён.'
     await load()
   })
 }
 function remove(item) {
-  if (!window.confirm('Удалить товар «' + item.name + '»?')) return
   return run(async () => {
     await products.remove(item.id)
-    editing.value = null
+    reset()
     notice.value = 'Товар удалён.'
     await load()
   })
@@ -60,18 +85,21 @@ onMounted(() => run(load))
         <label>Категория<select v-model="editing.category_id" required><option disabled value="">Выберите категорию</option><option v-for="c in categoryList" :key="c.id" :value="c.id">{{ c.name }}</option></select></label>
         <label>Цена, ₽<input v-model="editing.price" type="number" step="0.01" min="0.01" required></label>
         <label>Остаток, шт.<input v-model="editing.stock" type="number" min="0" required></label>
-        <label v-if="!editing.id">Фото до 2 МБ<input type="file" accept="image/jpeg,image/png,image/webp" @change="image = $event.target.files[0]"></label>
-        <div class="flex gap-2"><button class="primary">Сохранить</button><button type="button" class="secondary" @click="editing = null">Отмена</button></div>
+        <label v-if="!editing.id">Фото до 2 МБ<input type="file" accept="image/jpeg,image/png,image/webp" @change="choose($event.target)" @cancel="$event.target.value = ''; choose($event.target)"></label>
+        <p v-if="imageError" role="alert">{{ imageError }}</p>
+        <img v-if="preview" :src="preview" alt="Предпросмотр" class="max-h-48 rounded-xl">
+        <div class="flex gap-2"><button class="primary">Сохранить</button><button type="button" class="secondary" @click="reset">Отмена</button></div>
       </form>
       <p v-if="result?.total === 0">У вас пока нет товаров.</p>
       <div v-for="item in result?.items" :key="item.id" class="flex flex-wrap items-center gap-2 border-t pt-3">
         <RouterLink class="mr-auto" :to="'/product/' + item.id">{{ item.name }} · {{ money(item.price) }}</RouterLink>
-        <button class="secondary" @click="edit(item)">Изменить</button><button class="secondary" @click="remove(item)">Удалить</button>
+        <button class="secondary" @click="edit(item)">Изменить</button><button class="secondary" @click="target = item.name; modal.open(item)">Удалить</button>
       </div>
       <div v-if="result && result.total > result.page_size" class="flex gap-2">
         <button class="secondary" :disabled="result.page <= 1" @click="run(() => load(result.page - 1))">Назад</button>
         <button class="secondary" :disabled="result.page * result.page_size >= result.total" @click="run(() => load(result.page + 1))">Далее</button>
       </div>
     </fieldset>
+    <ConfirmModal ref="modal" title="Удалить товар?" :description="target" @confirm="remove" />
   </section>
 </template>

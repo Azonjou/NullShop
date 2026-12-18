@@ -4,10 +4,20 @@ import { users, orders } from '../api/shop'
 import { money, useAction } from '../useAction'
 import { useSessionStore } from '../stores/session'
 import Feedback from './Feedback.vue'
+import ConfirmModal from './ConfirmModal.vue'
+import PasswordField from './PasswordField.vue'
+import OrderDetails from './OrderDetails.vue'
+import { useNotices } from '../stores/notices'
+import { read } from '../history'
+defineProps({ tab: String })
+const modal = ref()
+const repeat = ref('')
+const notices = useNotices()
 const auth = useSessionStore()
 const { busy, error, run } = useAction()
 const oldPassword = ref('')
 const newPassword = ref('')
+const history = read('orders.' + auth.profile?.id)
 const orderId = ref('')
 const order = ref(null)
 const userId = ref('')
@@ -15,9 +25,11 @@ const notice = ref('')
 function changePassword() {
   return run(async () => {
     notice.value = ''
+    if (newPassword.value.length < 8) throw new Error('Введите не менее 8 символов.')
+    if (repeat.value !== newPassword.value) throw new Error('Пароли не совпадают.')
     await users.password(oldPassword.value, newPassword.value)
-    oldPassword.value = newPassword.value = ''
-    notice.value = 'Пароль изменён.'
+    oldPassword.value = newPassword.value = repeat.value = ''
+    notices.show('Пароль изменён.')
   })
 }
 function findOrder() {
@@ -28,7 +40,6 @@ function findOrder() {
   })
 }
 function deactivate() {
-  if (!window.confirm('Отключить аккаунт № ' + userId.value + '?')) return
   return run(async () => {
     notice.value = ''
     await users.deactivate(userId.value)
@@ -40,29 +51,29 @@ function deactivate() {
 </script>
 <template>
   <fieldset :disabled="busy" class="grid gap-4 my-5">
-    <details><summary>Посмотреть заказ по номеру</summary>
-      <form class="grid gap-3 mt-3" @submit.prevent="findOrder">
-        <label>Номер заказа<input v-model="orderId" type="number" min="1" required></label>
-        <button class="secondary">Найти заказ</button>
+    <template v-if="tab === 'Заказы'">
+      <form class="flex flex-wrap items-end gap-3" @submit.prevent="findOrder">
+        <label class="flex-1 min-w-32">Номер заказа<input v-model="orderId" @input="order = null" type="number" min="1" placeholder="Например, 42" required></label>
+        <button class="primary">Найти заказ</button>
       </form>
-      <article v-if="order" class="grid gap-2 mt-4">
-        <h2>Заказ № {{ order.id }}</h2>
-        <p v-for="item in order.items" :key="item.id">{{ item.product?.name || 'Товар № ' + item.product_id }} · {{ item.quantity }} × {{ money(item.unit_price) }}</p>
-        <strong>Итого {{ money(order.total_amount) }}</strong>
-      </article>
-    </details>
-    <details><summary>Сменить пароль</summary>
-      <form class="grid gap-3 mt-3" @submit.prevent="changePassword">
-        <label>Текущий пароль<input v-model="oldPassword" type="password" minlength="8" autocomplete="current-password" required></label>
-        <label>Новый пароль<input v-model="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-        <button class="secondary">Сохранить пароль</button>
-      </form>
-    </details>
-    <details v-if="auth.profile?.role === 'admin'"><summary>Отключить пользователя</summary>
-      <form class="grid gap-3 mt-3" @submit.prevent="deactivate">
+      <OrderDetails v-if="order" :order="order" />
+      <h2>История заказов</h2>
+      <button v-for="id in history" :key="id" class="secondary" @click="orderId = id; findOrder()">Заказ № {{ id }}</button>
+    </template>
+    <form v-else-if="tab === 'Безопасность'" class="grid gap-4 max-w-md" @submit.prevent="changePassword">
+      <h2>Смена пароля</h2>
+      <PasswordField label="Текущий пароль" v-model="oldPassword" />
+      <PasswordField label="Новый пароль" v-model="newPassword" fresh />
+      <p class="text-sm text-slate-500 -mt-2">Не менее 8 символов</p>
+      <PasswordField label="Повторите новый пароль" v-model="repeat" fresh />
+      <button class="primary">Сохранить пароль</button>
+    </form>
+    <details v-else-if="auth.profile?.role === 'admin'"><summary>Отключить пользователя</summary>
+      <form class="grid gap-3 mt-3" @submit.prevent="modal.open()">
         <label>ID пользователя<input v-model="userId" type="number" min="1" required></label><button class="secondary">Отключить аккаунт</button>
       </form>
     </details>
+    <ConfirmModal ref="modal" title="Отключить пользователя?" :description="'Аккаунт № ' + userId" confirm="Отключить" @confirm="deactivate" />
     <p v-if="notice" role="status">{{ notice }}</p>
     <Feedback :busy="busy" :error="error" />
   </fieldset>

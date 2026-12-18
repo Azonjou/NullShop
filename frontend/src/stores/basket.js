@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import { session } from '../api/client'
 import { cart, orders } from '../api/shop'
 
+import { remember } from '../history'
+import { useSessionStore } from './session'
 export const useBasketStore = defineStore('basket', () => {
   const basket = ref(null)
   let version = 0
@@ -29,6 +31,8 @@ export const useBasketStore = defineStore('basket', () => {
     const { data } = await orders.checkout()
     if (owner === session.value?.refresh_token) {
       invalidate()
+      const key = 'orders.' + useSessionStore().profile.id
+      remember(key, data.id, undefined, Infinity)
       return data
     }
   }

@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 :root { font-family: Inter, "Segoe UI", sans-serif; color: #17243b; background: #f5f7fb; --blue: #005bff; }
 .shell { width: min(1320px, 94%); margin-inline: auto; }
@@ -63,3 +63,7 @@ button:disabled, fieldset:disabled button { cursor: default; opacity: .6; }
   .filters-toggle span { color: var(--blue); font-size: 1.2rem; }
   .filter-fields.is-open { display: grid; margin: 0; padding-block: .25rem 1rem; }
 }
+
+.account-tabs { display:flex; flex-wrap:wrap; gap:4px; background:#edf3fc; padding:4px; border-radius:14px; }
+.account-tabs button { flex:auto; padding:10px 4px; border-radius:10px; font-size:clamp(.75rem,3vw,.92rem); font-weight:600; cursor:pointer; }
+.account-tabs [aria-pressed=true] { background:white; color:#124ec2; box-shadow:0 2px 6px #183a701a; }

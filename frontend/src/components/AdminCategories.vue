@@ -1,4 +1,7 @@
 <script setup>
+import ConfirmModal from './ConfirmModal.vue'
+const modal = ref()
+const target = ref('')
 import { ref, onMounted } from 'vue'
 import { categories } from '../api/shop'
 import { useAction } from '../useAction'
@@ -29,7 +32,6 @@ function save() {
   })
 }
 function remove(item) {
-  if (!window.confirm('Удалить категорию «' + item.name + '»?')) return
   return run(async () => {
     await categories.remove(item.id)
     selected.value = null
@@ -51,8 +53,9 @@ onMounted(() => run(load))
         <div class="flex gap-2"><button class="primary">Сохранить</button><button type="button" class="secondary" @click="selected = null">Отмена</button></div>
       </form>
       <div v-for="c in list" :key="c.id" class="flex flex-wrap items-center gap-2 border-t pt-3">
-        <span class="mr-auto">{{ c.name }}</span><button class="secondary" @click="edit(c)">Изменить</button><button class="secondary" @click="remove(c)">Удалить</button>
+        <span class="mr-auto">{{ c.name }}</span><button class="secondary" @click="edit(c)">Изменить</button><button class="secondary" @click="target = c.name; modal.open(c)">Удалить</button>
       </div>
     </fieldset>
+    <ConfirmModal ref="modal" title="Удалить категорию?" :description="target" @confirm="remove" />
   </section>
 </template>

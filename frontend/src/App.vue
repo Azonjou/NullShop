@@ -1,4 +1,5 @@
-﻿<script setup>
+<script setup>
+import Notifications from './components/Notifications.vue'
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { session } from './api/client'
@@ -21,6 +22,7 @@ watch(session, value => {
 })
 </script>
 <template>
+  <Notifications />
   <header class="store-header"><div class="shell toolbar">
     <RouterLink to="/" class="brand">Null<span>Shop</span></RouterLink>
     <RouterLink to="/" class="catalog-link primary"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h13M3 18h18"/></svg>Каталог</RouterLink>
