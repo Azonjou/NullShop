@@ -38,7 +38,7 @@ export const reviews = {
 export const cart = {
   get: () => api.get('/cart/'),
   add: (product_id, quantity = 1) => api.post('/cart/items', { product_id, quantity }),
-  increase: (id, quantity = 1) => api.put('/cart/items/' + id, { quantity }),
+  setQuantity: (id, quantity) => api.put('/cart/items/' + id, { quantity }),
   remove: (id) => api.delete('/cart/items/' + id),
   clear: () => api.delete('/cart/'),
 }
