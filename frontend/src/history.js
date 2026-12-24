@@ -2,12 +2,17 @@ export function read(key, valid = Number.isSafeInteger) {
   try {
     const values = JSON.parse(localStorage.getItem('nullshop.' + key))
     return [...new Set(values.filter(valid))]
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 export function save(key, values) {
-  try { localStorage.setItem('nullshop.' + key, JSON.stringify(values)) }
-  catch { /* Хранилище может быть отключено. */ }
+  try {
+    localStorage.setItem('nullshop.' + key, JSON.stringify(values))
+  } catch {
+    /* Хранилище может быть отключено. */
+  }
   return values
 }
 

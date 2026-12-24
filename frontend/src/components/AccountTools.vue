@@ -8,6 +8,7 @@ import ConfirmModal from './ConfirmModal.vue'
 import PasswordField from './PasswordField.vue'
 import OrderDetails from './OrderDetails.vue'
 import { useNotices } from '../stores/notices'
+
 const props = defineProps({ tab: String })
 const modal = ref()
 const repeat = ref('')
@@ -19,6 +20,7 @@ const newPassword = ref('')
 const history = ref()
 const page = ref(1)
 const { busy: loading, error: listError, run: listOrders } = useAction()
+
 function load(pageNumber) {
   return listOrders(async () => {
     order.value = null
@@ -27,23 +29,38 @@ function load(pageNumber) {
     history.value = (await orders.list(pageNumber, 10)).data
   })
 }
+
 onMounted(() => {
-  if (props.tab === 'Заказы') load(1)
+  if (props.tab === 'Заказы') {
+    load(1)
+  }
 })
+
 const orderId = ref('')
 const order = ref(null)
 const userId = ref('')
 const notice = ref('')
+
 function changePassword() {
   return run(async () => {
     notice.value = ''
-    if (newPassword.value.length < 8) throw new Error('Введите не менее 8 символов.')
-    if (repeat.value !== newPassword.value) throw new Error('Пароли не совпадают.')
+    if (newPassword.value.length < 8) {
+      throw new Error('Введите не менее 8 символов.')
+    }
+    if (repeat.value !== newPassword.value) {
+      throw new Error('Пароли не совпадают.')
+    }
     await users.password(oldPassword.value, newPassword.value)
     oldPassword.value = newPassword.value = repeat.value = ''
     notices.show('Пароль изменён.')
   })
 }
+
+function openOrder(id) {
+  orderId.value = id
+  findOrder()
+}
+
 function findOrder() {
   return run(async () => {
     order.value = null
@@ -51,21 +68,35 @@ function findOrder() {
     order.value = (await orders.get(orderId.value)).data
   })
 }
+
 function deactivate() {
   return run(async () => {
     notice.value = ''
     await users.deactivate(userId.value)
-    if (Number(userId.value) === auth.profile.id) auth.saveSession(null)
+    if (Number(userId.value) === auth.profile.id) {
+      auth.saveSession(null)
+    }
     userId.value = ''
     notice.value = 'Аккаунт отключён.'
   })
 }
 </script>
+
 <template>
   <fieldset :disabled="busy" class="grid gap-4 my-5">
     <template v-if="tab === 'Заказы'">
       <form class="flex flex-wrap items-end gap-3" @submit.prevent="findOrder">
-        <label class="flex-1 min-w-32">Номер заказа<input v-model="orderId" @input="order = null" type="number" min="1" placeholder="Например, 42" required></label>
+        <label class="flex-1 min-w-32">
+          Номер заказа
+          <input
+            v-model="orderId"
+            @input="order = null"
+            type="number"
+            min="1"
+            placeholder="Например, 42"
+            required
+          />
+        </label>
         <button class="primary">Найти заказ</button>
       </form>
       <Feedback :busy="busy" :error="error" />
@@ -75,15 +106,16 @@ function deactivate() {
       <button v-if="listError" class="secondary" @click="load(page)">Повторить</button>
       <template v-else-if="history && !loading">
         <p v-if="!history.total">У вас пока нет заказов.</p>
-        <button v-for="entry in history.items" :key="entry.id" class="order-row"
-          @click="orderId = entry.id; findOrder()">
+        <button v-for="entry in history.items" :key="entry.id" class="order-row" @click="openOrder(entry.id)">
           <span>№ {{ entry.id }} · {{ new Date(entry.created_at).toLocaleDateString('ru-RU') }}</span>
           <strong>{{ money(entry.total_amount) }}</strong>
         </button>
         <div v-if="history.total > history.page_size" class="flex items-center justify-between">
           <button class="secondary" :disabled="page === 1" @click="load(page - 1)">Назад</button>
           {{ page }} / {{ Math.ceil(history.total / history.page_size) }}
-          <button class="secondary" :disabled="page * history.page_size >= history.total" @click="load(page + 1)">Далее</button>
+          <button class="secondary" :disabled="page * history.page_size >= history.total" @click="load(page + 1)">
+            Далее
+          </button>
         </div>
       </template>
     </template>
@@ -95,12 +127,23 @@ function deactivate() {
       <PasswordField label="Повторите новый пароль" v-model="repeat" fresh />
       <button class="primary">Сохранить пароль</button>
     </form>
-    <details v-else-if="auth.profile?.role === 'admin'"><summary>Отключить пользователя</summary>
+    <details v-else-if="auth.profile?.role === 'admin'">
+      <summary>Отключить пользователя</summary>
       <form class="grid gap-3 mt-3" @submit.prevent="modal.open()">
-        <label>ID пользователя<input v-model="userId" type="number" min="1" required></label><button class="secondary">Отключить аккаунт</button>
+        <label>
+          ID пользователя
+          <input v-model="userId" type="number" min="1" required />
+        </label>
+        <button class="secondary">Отключить аккаунт</button>
       </form>
     </details>
-    <ConfirmModal ref="modal" title="Отключить пользователя?" :description="'Аккаунт № ' + userId" confirm="Отключить" @confirm="deactivate" />
+    <ConfirmModal
+      ref="modal"
+      title="Отключить пользователя?"
+      :description="'Аккаунт № ' + userId"
+      confirm="Отключить"
+      @confirm="deactivate"
+    />
     <p v-if="notice" role="status">{{ notice }}</p>
     <Feedback v-if="tab !== 'Заказы'" :busy="busy" :error="error" />
   </fieldset>

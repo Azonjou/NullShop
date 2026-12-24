@@ -8,7 +8,9 @@ function readSession() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key))
     return saved?.access_token && saved?.refresh_token ? saved : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 export const useSessionStore = defineStore('session', () => {
@@ -19,12 +21,19 @@ export const useSessionStore = defineStore('session', () => {
       const bytes = Uint8Array.from(atob(payload), char => char.charCodeAt(0))
       const { id, role, sub: email } = JSON.parse(new TextDecoder().decode(bytes))
       return { id, role, email }
-    } catch { return null }
+    } catch {
+      return null
+    }
   })
+
   function saveSession(tokens) {
     session.value = tokens
-    if (tokens) sessionStorage.setItem(key, JSON.stringify(tokens))
-    else sessionStorage.removeItem(key)
+    if (tokens) {
+      sessionStorage.setItem(key, JSON.stringify(tokens))
+    } else {
+      sessionStorage.removeItem(key)
+    }
   }
+
   return { session, profile, saveSession }
 })

@@ -22,4 +22,5 @@ const router = createRouter({
   ],
   scrollBehavior: (_to, _from, saved) => saved || { top: 0 },
 })
+
 createApp(App).use(pinia).use(router).mount('#app')
