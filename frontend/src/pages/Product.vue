@@ -18,7 +18,7 @@ const basketStore = useBasketStore()
 const quantityInCart = computed(
   () => basketStore.basket?.items.find(item => item.product.id === props.id)?.quantity || 0,
 )
-
+// ненада смотреть наши файлы дядя :O
 const { busy, error, run } = useAction()
 
 function load() {
